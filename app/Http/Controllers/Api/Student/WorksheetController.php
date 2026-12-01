@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Http\Controllers\Api\Student;
@@ -28,29 +29,27 @@ class WorksheetController extends Controller
         if ($request->filled('subject_id')) {
             $query->where('subject_id', $request->subject_id);
         }
+
         if ($request->filled('year')) {
             $query->where('year', $request->year);
         }
+
         if ($request->filled('search')) {
             $s = $request->search;
+
             $query->where(fn ($q) => $q
                 ->where('title_ar', 'like', "%{$s}%")
                 ->orWhere('title_en', 'like', "%{$s}%")
             );
         }
 
-        $paginated = $query->paginate(15);
+        // Fetch all worksheets without pagination
+        $worksheets = $query->get();
 
         return response()->json([
-            'status'     => true,
-            'message'    => 'OK',
-            'data'       => collect($paginated->items())->map(fn ($item) => $this->itemData($item)),
-            'pagination' => [
-                'current_page' => $paginated->currentPage(),
-                'last_page'    => $paginated->lastPage(),
-                'per_page'     => $paginated->perPage(),
-                'total'        => $paginated->total(),
-            ],
+            'status'  => true,
+            'message' => 'OK',
+            'data'    => $worksheets->map(fn ($item) => $this->itemData($item)),
         ]);
     }
 
@@ -68,15 +67,25 @@ class WorksheetController extends Controller
     {
         return [
             'id'        => $item->id,
-            'title'     => app()->getLocale() === 'ar' ? $item->title_ar : ($item->title_en ?? $item->title_ar),
+            'title'     => app()->getLocale() === 'ar'
+                ? $item->title_ar
+                : ($item->title_en ?? $item->title_ar),
             'title_ar'  => $item->title_ar,
             'title_en'  => $item->title_en,
             'year'      => $item->year,
             'pages'     => $item->pages,
             'file_size' => $item->file_size,
-            'pdf_url'   => $item->pdf_file ? asset('assets/uploads/worksheets/' . $item->pdf_file) : null,
-            'subject'   => ['id' => $item->subject?->id, 'name' => $item->subject?->name],
-            'teacher'   => ['id' => $item->teacher?->id, 'name' => $item->teacher?->name],
+            'pdf_url'   => $item->pdf_file
+                ? asset('assets/uploads/worksheets/' . $item->pdf_file)
+                : null,
+            'subject'   => [
+                'id'   => $item->subject?->id,
+                'name' => $item->subject?->name,
+            ],
+            'teacher'  => [
+                'id'   => $item->teacher?->id,
+                'name' => $item->teacher?->name,
+            ],
         ];
     }
 }
